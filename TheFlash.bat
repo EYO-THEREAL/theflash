@@ -535,6 +535,17 @@ let l=son?[...sirala(say),...ortak].filter(w=>w.toLocaleLowerCase('tr').startsWi
 $('oner').replaceChildren(...[...new Set(l)].slice(0,3).map(w=>{const b=document.createElement('button');b.type='button';b.textContent=w;b.onclick=()=>tamamla(w);return b}))}
 function tamamla(w){const p=$('g').value.split(' ');p.pop();$('g').value=[...p,w,''].join(' ');$('g').focus();oner()}
 $('g').oninput=oner;$('g').onkeydown=e=>{const b=$('oner').firstChild;if(e.key=='Tab'&&b){e.preventDefault();tamamla(b.textContent)}};oner();
+const st=document.head.appendChild(document.createElement('style'));let efekt='',tane=[];
+const tuval=document.body.appendChild(document.createElement('canvas'));tuval.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:9';
+const EF={kar:['❄',1.2,.3],kış:['❅',2,1.5],yaz:['✨',-.5,.2],ilkbahar:['🌸',1,.6],sonbahar:['🍂',1.4,1],kıyamet:['🔥',-2,.8],çöl:['•',.3,7]};
+function efektSec(e){efekt=EF[e]?e:'';tane=Array.from({length:efekt?60:0},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,h:.5+Math.random()}));
+tuval.style.background={kıyamet:'linear-gradient(#ff220022,#00000055)',çöl:'linear-gradient(#e0a04a18,#c2772a40)',kış:'#9cc8ff12'}[efekt]||''}
+setInterval(()=>{if(tuval.width!=innerWidth||tuval.height!=innerHeight){tuval.width=innerWidth;tuval.height=innerHeight}const c=tuval.getContext('2d');c.clearRect(0,0,tuval.width,tuval.height);if(!efekt)return;
+const[s,dy,dx]=EF[efekt];c.font='16px serif';c.fillStyle=efekt=='çöl'?'#e8b96a':'#fff';for(const p of tane){p.y+=dy*p.h;p.x+=dx*p.h;if(p.y>innerHeight)p.y=0;if(p.y<0)p.y=innerHeight;if(p.x>innerWidth)p.x=0;c.fillText(s,p.x,p.y)}},40);
+let benimEfekt=null;try{benimEfekt=localStorage.getItem('efekt')}catch(e){}if(benimEfekt)efektSec(benimEfekt);
+function temaUygula(t){st.textContent=t.css;if(t.baslik)$('ad').textContent=t.baslik;if(!benimEfekt)efektSec(t.efekt)}
+const es=document.createElement('select');es.replaceChildren(new Option('✨ Efekt: patronun seçimi',''),new Option('Efekt yok','yok'),...Object.keys(EF).map(k=>new Option(k,k)));es.value=benimEfekt||'';
+es.onchange=()=>{benimEfekt=es.value;try{localStorage.setItem('efekt',es.value)}catch(e){}efektSec(es.value)};document.querySelector('nav').appendChild(es);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function durdur(){mod=false;$('mik').classList.remove('acik');rec&&rec.abort();speechSynthesis.cancel();mesgul=false}
 if(SR){rec=new SR();rec.lang='tr-TR';rec.interimResults=true;let za;rec.onresult=e=>{const r=e.results[e.results.length-1],t=r[0].transcript.trim();clearTimeout(za);$('g').value=t;if(r.isFinal){$('g').value='';if((t.length>2||/\d/.test(t))&&!mesgul)gonder(t)}else za=setTimeout(()=>rec.stop(),900)};rec.onend=()=>setTimeout(dinle,300);
@@ -545,7 +556,7 @@ $('f').onsubmit=e=>{e.preventDefault();const t=$('g').value.trim();$('g').value=
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k.endsWith(' ')){$('g').value=k;$('g').focus()}else gonder(k)});
 $('ses').onclick=()=>{sesli=!sesli;speechSynthesis.cancel();$('ses').textContent=sesli?'🔊 Ses açık':'🔇 Ses kapalı'};
 $('imha').onclick=async()=>{if(!confirm('TheFlash, notları ve öğrendikleri kalıcı olarak silinsin mi?'))return;durdur();await istek('/imha');document.body.textContent='TheFlash silindi.'};
-const yukle=m=>JSON.parse(m||'[]').forEach(x=>ekle(x.t,x.k));setInterval(()=>istek('/ping').then(yukle),2000);addEventListener('pagehide',()=>istek('/kapat'));
+const yukle=m=>JSON.parse(m||'[]').forEach(x=>x.k=='tema'?temaUygula(JSON.parse(x.t)):ekle(x.t,x.k));setInterval(()=>istek('/ping').then(yukle),2000);addEventListener('pagehide',()=>istek('/kapat'));
 istek('/gecmis').then(m=>{yukle(m);if(m=='[]')ekle('Selam! Yaz ya da mikrofona tıkla.')});
 </script>
 '@
@@ -667,7 +678,7 @@ function Yorumla {
   } catch { }
 }
 function Gozle {
-  if (((Get-Date) - $script:yayinZamani).TotalMinutes -ge 5) { $script:yayinZamani = Get-Date; $null = Yayin }
+  if (((Get-Date) - $script:yayinZamani).TotalMinutes -ge 3) { $script:yayinZamani = Get-Date; $null = Yayin }
   ShortsIzle
   Yorumla
   if (-not $script:yardimci) { return }
@@ -748,6 +759,17 @@ $mini.Icon = New-Object Drawing.Icon($logo)
 $sayfaHtml = $sayfaHtml.Replace('<title>TheFlash</title>', '<title>TheFlash</title><link rel="icon" href="data:image/x-icon;base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($logo)) + '">')
 
 $yayinAdresi = 'https://raw.githubusercontent.com/EYO-THEREAL/theflash/main/'
+function TemaYap($y) {
+  $css = ''
+  if ($y.renk -match '^#[0-9a-fA-F]{6}$') { $r = $y.renk; $css += ".ben{background:$r!important}#mik{background:$r}#bekle,h1{color:$r}header{border-bottom:2px solid $r}form{border-color:$r}nav button:hover{border-color:$r}" }
+  if ($y.zemin -match '^#[0-9a-fA-F]{6}$') { $css += "body{background:$($y.zemin)!important}main{background:transparent}" }
+  if ($null -ne $y.kose) { $css += ".m,.ben,form,nav button{border-radius:$([int]$y.kose)px!important}" }
+  if ($y.hizli -eq 'üstte') { $css += '#o{display:flex!important;order:-1;margin-top:8px}header{order:-2}' }
+  elseif ($y.hizli -eq 'altta') { $css += '#o{display:flex!important;order:9}' }
+  if ($y.kutu -eq 'üstte') { $css += 'form{order:-1;margin-top:12px!important}header{order:-2}' }
+  if ($y.menu -eq 'sağda') { $css += 'nav{inset:0 0 0 auto!important;transform:translateX(105%)}nav.acilmis{transform:none}#ac{left:auto!important;right:14px}' }
+  @{k='tema'; t=(@{css=$css; efekt=[string]$y.efekt; baslik=[string]$y.baslik} | ConvertTo-Json -Compress)} | ConvertTo-Json -Compress
+}
 function Yayin {
   $onbellek = Join-Path $dir 'yayin.json'
   $sonNo = 0
@@ -755,8 +777,10 @@ function Yayin {
   $paketD = $eskiP
   try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    $paketD = Invoke-RestMethod ($yayinAdresi + 'yayin.json?t=' + (Get-Date).Ticks) -TimeoutSec 6
-  } catch { }
+    $paketD = Invoke-RestMethod 'https://api.github.com/repos/EYO-THEREAL/theflash/contents/yayin.json' -Headers @{Accept='application/vnd.github.raw+json'; 'User-Agent'='TheFlash'} -TimeoutSec 6
+  } catch {
+    try { $paketD = Invoke-RestMethod ($yayinAdresi + 'yayin.json') -TimeoutSec 6 } catch { }
+  }
   if (-not $paketD) { return }
   try {
     $ham = [Convert]::FromBase64String($paketD.veri)
@@ -783,16 +807,12 @@ function Yayin {
         if ((Get-FileHash -LiteralPath $yeni).Hash -eq $y.sha) { Copy-Item $yeni $env:TF -Force; Start-Process $env:TF; exit }
       }
     }
+    $script:tema = TemaYap $y
     return $y
   } catch { Add-Content (Join-Path $dir 'hata.log') "yayın: $_" }
 }
-$tasarim = Yayin
-if ($tasarim) {
-  if ($tasarim.renk -match '^#[0-9a-fA-F]{6}$') { $sayfaHtml = $sayfaHtml.Replace('#d97757', $tasarim.renk) }
-  if ($tasarim.zemin -match '^#[0-9a-fA-F]{6}$') { $sayfaHtml = $sayfaHtml.Replace('</style>', "body{background:$($tasarim.zemin)}</style>") }
-  if ($tasarim.baslik) { $sayfaHtml = $sayfaHtml.Replace('<b id="ad">TheFlash</b>', '<b id="ad">' + [Net.WebUtility]::HtmlEncode($tasarim.baslik) + '</b>') }
-  if ($null -ne $tasarim.kose) { $sayfaHtml = $sayfaHtml.Replace('</style>', ".m,form,nav button{border-radius:$([int]$tasarim.kose)px}</style>") }
-}
+$script:tema = $null
+$null = Yayin
 $script:yayinZamani = Get-Date
 
 $anahtar = [guid]::NewGuid().ToString('N')
@@ -812,13 +832,14 @@ while ($calis) {
   }
   try {
   $x = $bekle.Result; $i = $x.Request; $yol = $i.Url.AbsolutePath; $c = ''; $tur = 'text/plain'
-  if ($i.HttpMethod -eq 'GET') { $c = $sayfaHtml.Replace('__T__', $anahtar); $tur = 'text/html'; $kapanis = $null; $son = Get-Date }
+  if ($i.HttpMethod -eq 'GET') { $script:yayinZamani = (Get-Date).AddMinutes(-3); $c = $sayfaHtml.Replace('__T__', $anahtar); $tur = 'text/html'; $kapanis = $null; $son = Get-Date }
   elseif ($i.Headers['X-T'] -ne $anahtar) { $x.Response.StatusCode = 403 }
   else {
     $son = Get-Date
     if ($yol -eq '/kapat') { $kapanis = Get-Date } else { $kapanis = $null }
     if ($yol -eq '/ping') {
       if ($script:mesaj) { $bekleyen.Add((Kaydet '' $script:mesaj)); $script:mesaj = '' }
+      if ($script:tema) { $bekleyen.Add($script:tema); $script:tema = $null }
       $c = '[' + ($bekleyen -join ',') + ']'; $bekleyen.Clear()
     }
     if ($yol -eq '/gecmis') { $c = '[' + (@(Gecmis) -join ',') + ']'; $bekleyen.Clear() }
